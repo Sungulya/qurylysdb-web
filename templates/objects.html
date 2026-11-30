@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% set page_label='Объектілер' %}{% block content %}
+<form class="toolbar" method="get" action="{{ url_for('objects') }}">
+  <label>Мәртебесі:<select name="status" onchange="this.form.submit()"><option value="">барлығы</option>{% for s in ['жоспарлануда','жүргізілуде','аяқталды','тоқтатылды'] %}<option value="{{ s }}" {{ 'selected' if status==s }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Түрі:<select name="object_type" onchange="this.form.submit()"><option value="">барлығы</option>{% for t in ['тұрғын үй','әлеуметтік','коммерциялық','инфрақұрылым'] %}<option value="{{ t }}" {{ 'selected' if object_type==t }}>{{ t }}</option>{% endfor %}</select></label>
+  <label class="search-field">Іздеу:<input name="q" value="{{ q }}" placeholder="Объект атауы"></label>
+  <button class="button primary" type="button" data-open="new-object-dialog">＋ Қосу</button>
+  <button class="button secondary" type="button" data-edit-object>Өзгерту</button>
+  <button class="button secondary" type="button" data-delete-object>Жою</button>
+</form>
+<form id="delete-object-form" method="post" action="{{ url_for('delete_object') }}" hidden><input id="delete-object-id" name="object_id"></form>
+<div class="table-frame">
+  <div class="table-scroll"><table class="data-table objects-table"><thead><tr><th>№</th><th>Объект</th><th>Тапсырыс беруші</th><th>Түрі</th><th>Басталуы</th><th>Аяқталуы</th><th>Бюджет, ₸</th><th>Мәртебесі</th></tr></thead><tbody>
+  {% for o in objects %}<tr data-object data-id="{{ o.id }}" data-name="{{ o.name }}" data-address="{{ o.address }}" data-type="{{ o.object_type }}" data-customer="{{ o.customer_id }}" data-start="{{ o.start_date }}" data-end="{{ o.plan_end_date or '' }}" data-budget="{{ o.budget|int }}" data-status="{{ o.status }}">
+    <td>{{ o.id }}</td><td class="object-name">{{ o.name }}<small>{{ o.address }}</small></td><td>{{ o.customer }}</td><td>{{ o.object_type }}</td><td>{{ o.start_date }}</td><td>{{ o.plan_end_date or '—' }}</td><td class="numeric">{{ o.budget|money }}</td><td><span class="status-text {{ 'status-running' if o.status=='жүргізілуде' else 'status-finished' if o.status=='аяқталды' else 'status-paused' }}">{{ o.status }}</span></td>
+  </tr>{% else %}<tr><td colspan="8" class="empty">Көрсетуге объект табылмады.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+<div class="table-summary">Табылды: {{ objects|length }} объект &nbsp; · &nbsp; жалпы бюджет: {{ objects|sum(attribute='budget')|money }} ₸</div>
+{% endblock %}

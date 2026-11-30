@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QurylysDB — құрылыс ұйымының деректер базасы</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="app-header">
+  <a class="brand" href="{{ url_for('objects') }}"><strong>QurylysDB</strong><span>құрылыс жұмыстарын есепке алу</span></a>
+  <div class="account"><span>Оспанова Айгерім</span><i>·</i><b>әкімші</b><button type="button" class="exit-button">Шығу</button></div>
+</header>
+<main class="window">
+  <nav class="tabs" aria-label="Негізгі бөлімдер">
+    <a class="tab {{ 'active' if active=='objects' }}" href="{{ url_for('objects') }}">Объектілер</a>
+    <a class="tab {{ 'active' if active=='works' }}" href="{{ url_for('works') }}">Орындалған жұмыстар</a>
+    <a class="tab {{ 'active' if active=='materials' }}" href="{{ url_for('materials') }}">Материалдар</a>
+    <a class="tab {{ 'active' if active=='reports' }}" href="{{ url_for('reports') }}">Есептер</a>
+  </nav>
+  <section class="workspace">
+    {% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-wrap">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+    {% block content %}{% endblock %}
+  </section>
+  <footer class="statusbar">QurylysDB <span>·</span> Құрылыс ұйымының деректер базасы</footer>
+</main>
+<dialog id="new-object-dialog" class="modal">
+  <form method="post" action="{{ url_for('objects') }}" class="modal-form">
+    <h2>Жаңа объект қосу</h2>
+    <label>Атауы<input name="name" required></label><label>Мекенжайы<input name="address" required></label>
+    <label>Түрі<select name="object_type"><option>тұрғын үй</option><option>әлеуметтік</option><option>коммерциялық</option><option>инфрақұрылым</option></select></label>
+    <label>Тапсырыс беруші<select name="customer_id" required>{% for c in customers|default([]) %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <label>Басталуы<input type="date" name="start_date" value="{{ today_iso }}" required></label><label>Жоспарлы аяқталуы<input type="date" name="plan_end_date"></label>
+    <label>Бюджеті, ₸<input type="number" min="1" name="budget" required></label>
+    <div class="modal-actions"><button type="button" class="plain-button" data-close="new-object-dialog">Болдырмау</button><button class="button primary">Қосу</button></div>
+  </form>
+</dialog>
+<dialog id="edit-object-dialog" class="modal">
+  <form method="post" action="{{ url_for('edit_object') }}" class="modal-form">
+    <h2>Объектіні өзгерту</h2><input type="hidden" name="object_id" id="edit-id">
+    <label>Атауы<input name="name" id="edit-name" required></label><label>Мекенжайы<input name="address" id="edit-address" required></label>
+    <label>Түрі<select name="object_type" id="edit-type"><option>тұрғын үй</option><option>әлеуметтік</option><option>коммерциялық</option><option>инфрақұрылым</option></select></label>
+    <label>Тапсырыс беруші<select name="customer_id" id="edit-customer">{% for c in customers|default([]) %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+    <label>Басталуы<input type="date" name="start_date" id="edit-start" required></label><label>Жоспарлы аяқталуы<input type="date" name="plan_end_date" id="edit-end"></label>
+    <label>Бюджеті, ₸<input type="number" min="1" name="budget" id="edit-budget" required></label>
+    <label>Мәртебесі<select name="status" id="edit-status"><option>жоспарлануда</option><option>жүргізілуде</option><option>аяқталды</option><option>тоқтатылды</option></select></label>
+    <div class="modal-actions"><button type="button" class="plain-button" data-close="edit-object-dialog">Болдырмау</button><button class="button primary">Сақтау</button></div>
+  </form>
+</dialog>
+<dialog id="work-dialog" class="modal">
+  <form method="post" action="{{ url_for('works') }}" class="modal-form">
+    <h2>Орындалған жұмысты тіркеу</h2>
+    <label>Объект<select name="object_id" required>{% for o in objects|default([]) %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></label>
+    <label>Жұмыс түрі<select name="work_type_id" required>{% for w in work_types|default([]) %}<option value="{{ w.id }}">{{ w.name }} · {{ w.unit_price|money }} ₸/{{ w.unit }}</option>{% endfor %}</select></label>
+    <label>Жауапты прораб<select name="employee_id"><option value="">Таңдалмаған</option>{% for e in employees|default([]) %}<option value="{{ e.id }}">{{ e.full_name }}</option>{% endfor %}</select></label>
+    <label>Күні<input type="date" name="work_date" value="{{ today_iso }}" required></label><label>Көлемі<input type="number" name="volume" min="0.01" step="0.01" required></label>
+    <div class="modal-actions"><button type="button" class="plain-button" data-close="work-dialog">Болдырмау</button><button class="button primary">Тіркеу</button></div>
+  </form>
+</dialog>
+<dialog id="material-dialog" class="modal">
+  <form method="post" action="{{ url_for('use_material') }}" class="modal-form">
+    <h2>Объектіге материал жұмсау</h2>
+    <label>Объект<select name="object_id" required>{% for o in objects|default([]) %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select></label>
+    <label>Материал<select name="material_id" required>{% for m in materials|default([]) %}<option value="{{ m.id }}">{{ m.name }} · қалдығы {{ m.stock }} {{ m.unit }}</option>{% endfor %}</select></label>
+    <label>Жұмсалған саны<input type="number" name="quantity" min="0.01" step="0.01" required></label><label>Күні<input type="date" name="usage_date" value="{{ today_iso }}" required></label>
+    <div class="modal-actions"><button type="button" class="plain-button" data-close="material-dialog">Болдырмау</button><button class="button primary">Сақтау</button></div>
+  </form>
+</dialog>
+<script>
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.open).showModal()));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.close).close()));
+let selectedRow=null;
+document.querySelectorAll('tr[data-object]').forEach(row=>row.addEventListener('click',()=>{document.querySelectorAll('tr.selected').forEach(r=>r.classList.remove('selected'));row.classList.add('selected');selectedRow=row}));
+document.querySelectorAll('[data-edit-object]').forEach(b=>b.addEventListener('click',()=>{if(!selectedRow){alert('Алдымен объектіні таңдаңыз.');return}const d=selectedRow.dataset;for(const [id,key] of [['edit-id','id'],['edit-name','name'],['edit-address','address'],['edit-type','type'],['edit-customer','customer'],['edit-start','start'],['edit-end','end'],['edit-budget','budget'],['edit-status','status']])document.getElementById(id).value=d[key]||'';document.getElementById('edit-object-dialog').showModal()}));
+document.querySelectorAll('[data-delete-object]').forEach(b=>b.addEventListener('click',()=>{if(!selectedRow){alert('Алдымен объектіні таңдаңыз.');return}if(confirm('Таңдалған объектіні және оған қатысты жазбаларды жоясыз ба?')){document.getElementById('delete-object-id').value=selectedRow.dataset.id;document.getElementById('delete-object-form').submit()}}));
+</script>
+</body></html>

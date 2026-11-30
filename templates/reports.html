@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% set page_label='Есептер' %}{% block content %}
+<div class="report-layout"><aside class="report-menu"><h2>Есептер</h2>
+{% for key,label in labels.items() %}<a href="{{ url_for('reports',type=key) }}" class="{{ 'active' if report==key }}">{{ label }}</a>{% endfor %}
+<a class="button secondary" href="{{ url_for('export_csv') }}">CSV файлға сақтау</a></aside>
+<section class="report-content"><h2>{{ labels[report] }} &nbsp;·&nbsp; {{ data|length }} жол</h2>
+<div class="table-frame"><div class="table-scroll"><table class="data-table"><thead>
+{% if report=='projects' %}<tr><th>Объект</th><th>Бюджет, ₸</th><th>Жұмыс, ₸</th><th>Материал, ₸</th><th>Игерілу, %</th></tr>
+{% elif report=='statuses' %}<tr><th>Мәртебесі</th><th>Объект саны</th><th>Жалпы бюджет, ₸</th></tr>
+{% elif report=='customers' %}<tr><th>Тапсырыс беруші</th><th>Объект саны</th><th>Жалпы бюджет, ₸</th></tr>
+{% elif report=='foremen' %}<tr><th>Прораб</th><th>Жұмыс жазбасы</th><th>Құны, ₸</th></tr>
+{% elif report=='works' %}<tr><th>Ай</th><th>Жұмыс саны</th><th>Жалпы құны, ₸</th></tr>
+{% else %}<tr><th>Материал</th><th>Бірлік</th><th>Жұмсалды</th><th>Қалды</th><th>Бағасы, ₸</th></tr>{% endif %}
+</thead><tbody>
+{% for row in data %}
+{% if report=='projects' %}{% set total=row.work_cost+row.material_cost %}<tr><td>{{ row.name }}</td><td class="numeric">{{ row.budget|money }}</td><td class="numeric">{{ row.work_cost|money }}</td><td class="numeric">{{ row.material_cost|money }}</td><td class="numeric">{{ ((total/row.budget*100) if row.budget else 0)|round(1) }}</td></tr>
+{% elif report=='statuses' %}<tr><td>{{ row.status }}</td><td class="numeric">{{ row.count }}</td><td class="numeric">{{ row.budget|money }}</td></tr>
+{% elif report=='customers' %}<tr><td>{{ row.name }}</td><td class="numeric">{{ row.count }}</td><td class="numeric">{{ row.budget|money }}</td></tr>
+{% elif report=='foremen' %}<tr><td>{{ row.full_name }}</td><td class="numeric">{{ row.count }}</td><td class="numeric">{{ row.cost|money }}</td></tr>
+{% elif report=='works' %}<tr><td>{{ row.month }}</td><td class="numeric">{{ row.count }}</td><td class="numeric">{{ row.cost|money }}</td></tr>
+{% else %}<tr><td>{{ row.name }}</td><td>{{ row.unit }}</td><td class="numeric">{{ row.quantity|money }}</td><td class="numeric">{{ row.stock|money }}</td><td class="numeric">{{ row.unit_price|money }}</td></tr>{% endif %}
+{% else %}<tr><td colspan="5" class="empty">Есеп бойынша дерек жоқ.</td></tr>{% endfor %}
+</tbody></table></div></div></section></div>
+{% endblock %}

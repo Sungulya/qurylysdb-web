@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% set page_label='Материалдар' %}{% block content %}
+<div class="material-alert"><span class="alert-icon"></span><span>қоймада аз қалған материалдар</span><span class="status-text">{{ low_stock }} материал</span><button class="button primary" type="button" data-open="material-dialog" style="margin-left:auto">Объектіге жұмсау</button></div>
+<div class="table-frame"><div class="table-scroll"><table class="data-table"><thead><tr><th>№</th><th>Материал</th><th>Бірлік</th><th>Бағасы, ₸</th><th>Қалдық</th><th>Жұмсалды</th><th>Қалдық құны, ₸</th></tr></thead><tbody>
+{% for m in materials %}<tr class="{{ 'low-row' if m.stock <= m.min_stock }}"><td>{{ loop.index }}</td><td>{{ m.name }}</td><td>{{ m.unit }}</td><td class="numeric">{{ m.unit_price|money }}</td><td class="numeric">{{ m.stock|quantity }}</td><td class="numeric">{{ m.used|quantity }}</td><td class="numeric">{{ (m.stock*m.unit_price)|money }}</td></tr>{% else %}<tr><td colspan="7" class="empty">Материал жазбалары жоқ.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="table-summary">Материал саны: {{ materials|length }} &nbsp; · &nbsp; қойма қалдығының жиынтық құны: {{ inventory_value|money }} ₸</div>
+{% endblock %}
