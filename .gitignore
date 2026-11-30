@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+*.py[cod]
+qurylys.db
+.idea/
+/123.html
+/qurlys.db.py
